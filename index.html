@@ -1,1 +1,814 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🎮 小五立體圖形配對大挑戰 </title>
+
+  <style>
+    :root{
+      --ink:#071020;
+      --muted:#334155;
+      --line: rgba(15,23,42,.12);
+      --glass: rgba(255,255,255,.78);
+      --glass2: rgba(255,255,255,.62);
+      --shadow: 0 18px 45px rgba(2,6,23,.20);
+      --cardShadow: 0 14px 30px rgba(2,6,23,.16);
+      --blue:#2563eb;
+      --purple:#7c3aed;
+      --pink:#ec4899;
+      --green:#22c55e;
+      --amber:#f59e0b;
+      --red:#ef4444;
+      --cyan:#06b6d4;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+      color:var(--ink);
+      min-height:100vh;
+      overflow-x:hidden;
+      background:
+        radial-gradient(900px 520px at 8% 12%, rgba(59,130,246,.30), transparent 58%),
+        radial-gradient(900px 520px at 92% 16%, rgba(236,72,153,.24), transparent 55%),
+        radial-gradient(900px 520px at 35% 92%, rgba(34,197,94,.22), transparent 55%),
+        radial-gradient(900px 520px at 70% 70%, rgba(245,158,11,.20), transparent 55%),
+        linear-gradient(180deg, #f8fafc, #eef2ff);
+    }
+
+    .blob{
+      position:fixed;
+      width:320px; height:320px;
+      border-radius:999px;
+      filter: blur(35px);
+      opacity:.55;
+      z-index:-1;
+      animation: float 9s ease-in-out infinite;
+    }
+    .b1{ left:-110px; top:90px; background: rgba(59,130,246,.55); }
+    .b2{ right:-140px; top:140px; background: rgba(236,72,153,.50); animation-duration: 11s; }
+    .b3{ left:25%; bottom:-160px; background: rgba(34,197,94,.45); animation-duration: 10.5s; }
+    @keyframes float{
+      0%,100%{ transform: translate(0,0) scale(1); }
+      50%{ transform: translate(20px,-18px) scale(1.05); }
+    }
+
+    header{
+      max-width:1200px;
+      margin:0 auto;
+      padding:16px 18px 10px;
+    }
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    h1{ margin:0; font-size:22px; letter-spacing:.2px; }
+    .sub{
+      margin:8px 0 0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.45;
+    }
+
+    .hud{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .pill{
+      background: var(--glass);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 8px 12px;
+      box-shadow: 0 12px 24px rgba(2,6,23,.12);
+      font-size: 13px;
+      color: var(--muted);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      white-space:nowrap;
+    }
+    .pill strong{ color:var(--ink); }
+
+    .wrap{
+      max-width:1200px;
+      margin:0 auto;
+      padding:0 18px 26px;
+    }
+    .layout{
+      display:grid;
+      grid-template-columns: 1.08fr 1.92fr;
+      gap:14px;
+      align-items:start;
+    }
+
+    .panel{
+      background: var(--glass);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .panelHd{
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+    }
+    .panelHd .title{
+      font-weight:900;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .badge{
+      font-size:12px;
+      padding: 4px 8px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: var(--glass2);
+      color: var(--muted);
+    }
+    .meta{
+      margin-top:4px;
+      font-size:13px;
+      color:var(--muted);
+    }
+    .panelBd{ padding:14px; }
+
+    .btnRow{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    button{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.88);
+      color: var(--ink);
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size:14px;
+      cursor:pointer;
+      transition: transform .08s ease, box-shadow .12s ease, filter .12s ease;
+      box-shadow: 0 12px 20px rgba(2,6,23,.10);
+    }
+    button:hover{ transform: translateY(-1px); filter:saturate(1.06); }
+    button:active{ transform: translateY(0) scale(.99); }
+    button.primary{
+      background: linear-gradient(135deg, var(--blue), var(--purple), var(--pink));
+      color: #fff;
+      border-color: transparent;
+    }
+    button.ghost{ background: rgba(255,255,255,.68); }
+    button:disabled{
+      opacity:.55; cursor:not-allowed; transform:none; box-shadow:none;
+    }
+
+    .imgWrap{
+      height: 360px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff, #f8fafc);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .shine{
+      position:absolute; inset:-120px;
+      background:
+        radial-gradient(300px 240px at 28% 28%, rgba(59,130,246,.22), transparent 60%),
+        radial-gradient(300px 240px at 72% 38%, rgba(236,72,153,.18), transparent 60%),
+        radial-gradient(300px 240px at 45% 78%, rgba(245,158,11,.16), transparent 60%);
+      pointer-events:none;
+      animation: glow 3.4s ease-in-out infinite;
+    }
+    @keyframes glow{
+      0%,100%{ transform: scale(1) rotate(0deg); opacity:.92; }
+      50%{ transform: scale(1.04) rotate(3deg); opacity:1; }
+    }
+    #shapeImg{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+      position:relative;
+      z-index:1;
+      transform-origin:center;
+      animation: popIn 380ms ease-out;
+    }
+    @keyframes popIn{
+      from{ transform: scale(.92); opacity:.3; }
+      to{ transform: scale(1); opacity:1; }
+    }
+    .pulse{ animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse{
+      0%,100%{ transform: scale(1); }
+      50%{ transform: scale(1.02); }
+    }
+
+    .status{
+      margin-top:10px;
+      padding:10px 12px;
+      border-radius: 16px;
+      border:1px dashed rgba(15,23,42,.16);
+      background: rgba(255,255,255,.72);
+      color: var(--muted);
+      font-size:14px;
+      line-height:1.45;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .status.good{
+      border-color: rgba(34,197,94,.35);
+      background: rgba(34,197,94,.12);
+      color: #0f5f2b;
+    }
+    .status.bad{
+      border-color: rgba(239,68,68,.35);
+      background: rgba(239,68,68,.10);
+      color: #7f1d1d;
+    }
+    .status .dot{
+      width:10px; height:10px; border-radius:999px;
+      background: rgba(100,116,139,.55);
+      flex: 0 0 auto;
+    }
+    .status.good .dot{ background: rgba(34,197,94,.9); }
+    .status.bad  .dot{ background: rgba(239,68,68,.9); }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap:12px;
+    }
+    .group{
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.80);
+      box-shadow: var(--cardShadow);
+      padding:12px;
+      position:relative;
+      overflow:hidden;
+    }
+    .group::before{
+      content:"";
+      position:absolute; inset:-80px;
+      background:
+        radial-gradient(200px 160px at 25% 25%, rgba(59,130,246,.10), transparent 60%),
+        radial-gradient(200px 160px at 75% 35%, rgba(236,72,153,.08), transparent 60%),
+        radial-gradient(200px 160px at 45% 78%, rgba(34,197,94,.08), transparent 60%);
+      pointer-events:none;
+    }
+    .group h3{
+      margin:0 0 10px;
+      font-size:14px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+      position:relative;
+      z-index:1;
+    }
+    .tag{
+      font-size:12px;
+      padding: 4px 8px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.72);
+      color: var(--muted);
+      position:relative;
+      z-index:1;
+    }
+
+    .opts{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      position:relative;
+      z-index:1;
+    }
+    .opt{
+      padding: 10px 10px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(248,250,252,.96));
+      cursor:pointer;
+      user-select:none;
+      transition: transform .08s ease, box-shadow .12s ease, border-color .12s ease;
+      box-shadow: 0 12px 18px rgba(2,6,23,.10);
+      font-size:14px;
+    }
+    .opt:hover{ transform: translateY(-1px); }
+    .opt.selected{
+      border-color: rgba(37,99,235,.62);
+      outline: 2px solid rgba(37,99,235,.23);
+      background: linear-gradient(135deg, rgba(59,130,246,.18), rgba(124,58,237,.12), rgba(236,72,153,.10));
+    }
+
+    .footer{
+      padding: 12px 14px;
+      border-top: 1px solid var(--line);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      color: var(--muted);
+      font-size: 13px;
+      flex-wrap:wrap;
+    }
+
+    .bar{
+      height:10px;
+      width: 190px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.65);
+      overflow:hidden;
+      box-shadow: 0 10px 18px rgba(2,6,23,.10);
+    }
+    .fill{
+      height:100%;
+      width:100%;
+      background: linear-gradient(90deg, var(--green), var(--amber), var(--red));
+      transform-origin:left;
+      transform: scaleX(1);
+      transition: transform 200ms linear;
+    }
+
+    .fx{
+      position:absolute; inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:2;
+    }
+    .conf{
+      position:absolute;
+      width:10px; height:14px;
+      border-radius: 3px;
+      opacity:.95;
+      animation: fall 1100ms ease-out forwards;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,.12));
+    }
+    @keyframes fall{
+      0%{ transform: translateY(-30px) rotate(0deg); opacity:0; }
+      15%{ opacity:1; }
+      100%{ transform: translateY(420px) rotate(260deg); opacity:0; }
+    }
+
+    .shake{ animation: shake 320ms ease-in-out; }
+    @keyframes shake{
+      0%{ transform: translateX(0); }
+      25%{ transform: translateX(-6px); }
+      50%{ transform: translateX(6px); }
+      75%{ transform: translateX(-4px); }
+      100%{ transform: translateX(0); }
+    }
+
+    @media(max-width:980px){
+      .layout{ grid-template-columns: 1fr; }
+      .imgWrap{ height: 320px; }
+      .bar{ width: 160px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>🎮 立體圖形配對大挑戰（小五版）</h1>
+        <div class="sub">只需配對三類即可通關：A 名字｜B 棱的數目｜C 頂的數目。通關自動下一題！</div>
+      </div>
+
+      <div class="hud">
+        <div class="pill">🔥 連勝 <strong id="streak">0</strong></div>
+        <div class="pill">✅ 通關 <strong id="cleared">0</strong></div>
+        <div class="pill">🎯 題目 <strong id="total">0</strong></div>
+
+        <div class="pill" title="倒數計時">
+          ⏳
+          <div class="bar"><div class="fill" id="fill"></div></div>
+          <strong id="sec">60</strong>s
+        </div>
+
+        <button class="ghost" id="btnSound" title="音效開關">🔊 音效：開</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="layout">
+
+      <!-- 左：圖片 -->
+      <div class="panel" id="leftPanel">
+        <div class="panelHd">
+          <div>
+            <div class="title">🧩 本題圖形 <span class="badge" id="meta">觀察左圖</span></div>
+            <div class="meta" id="meta2">配對右邊三類字卡。</div>
+          </div>
+          <div class="btnRow">
+            <button id="btnNew">跳過</button>
+            <button id="btnReset">重設</button>
+          </div>
+        </div>
+
+        <div class="panelBd">
+          <div class="imgWrap pulse">
+            <div class="shine"></div>
+            <img id="shapeImg" alt="立體圖形" />
+            <div class="fx" id="fx"></div>
+          </div>
+
+          <div class="status" id="status">
+            <span class="dot"></span>
+            <span>提示：三類都要揀先可以提交。</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右：配對 -->
+      <div class="panel" id="rightPanel">
+        <div class="panelHd">
+          <div class="title">🃏 選字卡配對</div>
+          <div class="btnRow">
+            <button class="primary" id="btnSubmit" disabled>提交 ✅</button>
+          </div>
+        </div>
+
+        <div class="panelBd">
+          <div class="grid">
+            <div class="group">
+              <h3>A 類 <span class="tag">名字</span></h3>
+              <div class="opts" id="A"></div>
+            </div>
+
+            <div class="group">
+              <h3>B 類 <span class="tag">棱的數目</span></h3>
+              <div class="opts" id="B"></div>
+            </div>
+
+            <div class="group">
+              <h3>C 類 <span class="tag">頂的數目</span></h3>
+              <div class="opts" id="C"></div>
+            </div>
+
+            <!-- 留白：保持 grid 版面平衡 -->
+            <div class="group" style="opacity:.55">
+              <h3>💡 小提示 <span class="tag">思考</span></h3>
+              <div class="meta" style="position:relative; z-index:1; margin:0;">
+                角柱：頂 = 2n；棱 = 3n<br/>
+                角錐：頂 = n+1；棱 = 2n
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="footer">
+          <div id="hint">三類都要揀先可提交</div>
+          <div>✅ 通關後自動下一題｜⏳ 時間到會自動跳題｜🚫 不會連續同一題</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+/* =========================================================
+   ✅ 只改呢行就可切換 SVG / PNG
+========================================================= */
+const IMAGE_EXT = "png"; // "png" 或 "svg"
+
+/* ========= 題庫設定：3–8 ========= */
+const MIN_N = 3;
+const MAX_N = 8;
+const TYPES = ["pyramid", "prism"];
+const TYPE_NAME = { pyramid: "角錐", prism: "角柱" };
+
+/* 中文數字 */
+const ZH_NUM = { 3:"三", 4:"四", 5:"五", 6:"六", 7:"七", 8:"八" };
+
+/* 棱 / 頂 */
+function edgesCount(n,t){ return (t==="pyramid") ? (2*n) : (3*n); }    // 角錐 2n；角柱 3n
+function verticesCount(n,t){ return (t==="pyramid") ? (n+1) : (2*n); } // 角錐 n+1；角柱 2n
+
+function imgPath(n,t){ return `${t}${n}.${IMAGE_EXT}`; }
+function shapeName(n,t){ return `${ZH_NUM[n]}${TYPE_NAME[t]}`; }
+
+/* 生成題庫（12 個） */
+const SHAPES = [];
+for(let n=MIN_N; n<=MAX_N; n++){
+  for(const t of TYPES){
+    SHAPES.push({ n, t, name: shapeName(n,t) });
+  }
+}
+
+/* ========= DOM ========= */
+const el = {
+  img: document.getElementById("shapeImg"),
+  meta: document.getElementById("meta"),
+  meta2: document.getElementById("meta2"),
+  status: document.getElementById("status"),
+  A: document.getElementById("A"),
+  B: document.getElementById("B"),
+  C: document.getElementById("C"),
+  submit: document.getElementById("btnSubmit"),
+  reset: document.getElementById("btnReset"),
+  next: document.getElementById("btnNew"),
+  hint: document.getElementById("hint"),
+  cleared: document.getElementById("cleared"),
+  total: document.getElementById("total"),
+  streak: document.getElementById("streak"),
+  fx: document.getElementById("fx"),
+  leftPanel: document.getElementById("leftPanel"),
+  fill: document.getElementById("fill"),
+  sec: document.getElementById("sec"),
+  btnSound: document.getElementById("btnSound"),
+};
+
+/* ========= 音效（簡單 beep，無需外部檔） ========= */
+let soundOn = true;
+let audioCtx = null;
+
+function beep(freq=660, ms=90, type="sine", gain=0.06){
+  if(!soundOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.value = gain;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start();
+    setTimeout(()=>{ o.stop(); }, ms);
+  }catch(e){}
+}
+function sfxWin(){
+  beep(784, 90, "sine", .06);
+  setTimeout(()=>beep(988, 100, "sine", .06), 110);
+  setTimeout(()=>beep(1175, 120, "sine", .06), 240);
+}
+function sfxWrong(){
+  beep(220, 120, "square", .05);
+  setTimeout(()=>beep(180, 130, "square", .05), 150);
+}
+function sfxTick(){ beep(880, 50, "sine", .03); }
+
+/* ========= 狀態 ========= */
+let current = null;
+let pick = {A:null,B:null,C:null};
+let cleared = 0;
+let total = 0;
+let streak = 0;
+let autoTimer = null;
+
+/* Countdown：60 秒 */
+let timeMax = 60;
+let timeLeft = timeMax;
+let intervalId = null;
+
+/* ✅ 防止連續同題 */
+let lastKey = null;
+function keyOf(s){ return `${s.t}${s.n}`; }
+
+/* ========= 工具 ========= */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function pickOne(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function setStatus(kind, text){
+  el.status.className = "status" + (kind ? (" " + kind) : "");
+  el.status.querySelector("span:last-child").textContent = text;
+}
+function clearAuto(){
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+}
+
+/* ========= 特效 ========= */
+function confetti(){
+  const colors = ["#2563eb","#7c3aed","#ec4899","#22c55e","#f59e0b","#06b6d4","#ef4444"];
+  for(let i=0;i<28;i++){
+    const c = document.createElement("div");
+    c.className = "conf";
+    c.style.left = (5 + Math.random()*90) + "%";
+    c.style.top = (-20 - Math.random()*40) + "px";
+    c.style.background = colors[Math.floor(Math.random()*colors.length)];
+    c.style.transform = `rotate(${Math.random()*180}deg)`;
+    c.style.animationDuration = (900 + Math.random()*650) + "ms";
+    el.fx.appendChild(c);
+    setTimeout(()=>c.remove(), 1600);
+  }
+}
+function shake(){
+  el.leftPanel.classList.remove("shake");
+  void el.leftPanel.offsetWidth;
+  el.leftPanel.classList.add("shake");
+}
+
+/* ========= 卡片 ========= */
+function resetPick(){
+  pick = {A:null,B:null,C:null};
+  document.querySelectorAll(".opt").forEach(o=>o.classList.remove("selected"));
+  el.submit.disabled = true;
+  el.hint.textContent = "三類都要揀先可提交";
+  el.meta.textContent = "觀察左圖";
+  el.meta2.textContent = "配對右邊三類字卡。";
+  setStatus("", "提示：三類都要揀先可以提交。");
+}
+
+function makeOpt(groupKey, text){
+  const d = document.createElement("div");
+  d.className = "opt";
+  d.textContent = text;
+  d.onclick = ()=>{
+    pick[groupKey] = text;
+    const groupEl = el[groupKey];
+    [...groupEl.children].forEach(c=>c.classList.toggle("selected", c === d));
+    const ok = pick.A && pick.B && pick.C;
+    el.submit.disabled = !ok;
+    el.hint.textContent = ok ? "已選三類，可以提交 ✅" : "三類都要揀先可提交";
+    if(ok) beep(660, 60, "sine", .03);
+  };
+  return d;
+}
+
+function buildCards(){
+  el.A.innerHTML = el.B.innerHTML = el.C.innerHTML = "";
+  resetPick();
+
+  const {n,t,name} = current;
+
+  // 正確答案（固定字串）
+  const e = edgesCount(n,t);
+  const v = verticesCount(n,t);
+  current.ans = {
+    A: `名字是（${name}）`,
+    B: `棱的數目是（${e}）`,
+    C: `頂的數目是（${v}）`,
+  };
+
+  // A：名字（正確 + 3 干擾）
+  const namesAll = SHAPES.map(s=>s.name);
+  const restNames = namesAll.filter(x => x !== name);
+  const aOpts = shuffle(restNames).slice(0,3);
+  aOpts.push(name);
+  shuffle(aOpts.map(x=>`名字是（${x}）`)).forEach(vv=> el.A.appendChild(makeOpt("A", vv)));
+
+  // B：棱（正確 + 3 干擾）
+  const allEdges = [...new Set(SHAPES.map(s => edgesCount(s.n, s.t)))].sort((a,b)=>a-b);
+  const poolE = allEdges.filter(x => x !== e);
+  const eDistr = shuffle(poolE).slice(0,3);
+  shuffle([e, ...eDistr].map(x=>`棱的數目是（${x}）`)).forEach(vv=> el.B.appendChild(makeOpt("B", vv)));
+
+  // C：頂（正確 + 3 干擾）
+  const allVerts = [...new Set(SHAPES.map(s => verticesCount(s.n, s.t)))].sort((a,b)=>a-b);
+  const poolV = allVerts.filter(x => x !== v);
+  const vDistr = shuffle(poolV).slice(0,3);
+  shuffle([v, ...vDistr].map(x=>`頂的數目是（${x}）`)).forEach(vv=> el.C.appendChild(makeOpt("C", vv)));
+}
+
+/* ========= 圖片 ========= */
+function loadImage(n,t){
+  el.img.style.animation = "none";
+  void el.img.offsetWidth;
+  el.img.style.animation = "";
+
+  el.img.src = imgPath(n,t);
+  el.img.onerror = ()=>{
+    setStatus("bad", `圖片載入失敗：請確認 ${imgPath(MIN_N,"pyramid")}、${imgPath(MAX_N,"prism")} 等檔案與 index.html 放同一層，並已 commit（檔名大小寫要完全一致）。`);
+  };
+}
+
+/* ========= 倒數計時 ========= */
+function stopTimer(){
+  if(intervalId){ clearInterval(intervalId); intervalId = null; }
+}
+function startTimer(){
+  stopTimer();
+  timeLeft = timeMax;
+  el.sec.textContent = String(timeLeft);
+  el.fill.style.transform = "scaleX(1)";
+
+  intervalId = setInterval(()=>{
+    timeLeft -= 1;
+    el.sec.textContent = String(timeLeft);
+    el.fill.style.transform = `scaleX(${Math.max(0, timeLeft/timeMax)})`;
+
+    if(timeLeft <= 5 && timeLeft > 0) sfxTick();
+
+    if(timeLeft <= 0){
+      stopTimer();
+      streak = 0;
+      el.streak.textContent = String(streak);
+      setStatus("bad", "⏰ 時間到！自動跳到下一題～");
+      shake();
+      sfxWrong();
+      clearAuto();
+      autoTimer = setTimeout(()=> newQuestion(), 900);
+    }
+  }, 1000);
+}
+
+/* ========= 出題（✅避免連續重覆） ========= */
+function pickNextShapeNoRepeat(){
+  if(SHAPES.length <= 1) return pickOne(SHAPES);
+  for(let i=0;i<30;i++){
+    const s = pickOne(SHAPES);
+    if(keyOf(s) !== lastKey) return s;
+  }
+  const filtered = SHAPES.filter(s => keyOf(s) !== lastKey);
+  return pickOne(filtered.length ? filtered : SHAPES);
+}
+
+function newQuestion(){
+  clearAuto();
+
+  const next = pickNextShapeNoRepeat();
+  current = JSON.parse(JSON.stringify(next));
+  lastKey = keyOf(current);
+
+  total += 1;
+  el.total.textContent = String(total);
+
+  loadImage(current.n, current.t);
+  buildCards();
+  startTimer();
+}
+
+/* ========= 提交 ========= */
+function submit(){
+  const ans = current.ans;
+  const wrong = [];
+  if(pick.A !== ans.A) wrong.push("A");
+  if(pick.B !== ans.B) wrong.push("B");
+  if(pick.C !== ans.C) wrong.push("C");
+
+  if(wrong.length === 0){
+    stopTimer();
+    cleared += 1;
+    streak += 1;
+    el.cleared.textContent = String(cleared);
+    el.streak.textContent = String(streak);
+
+    setStatus("good", `🎉 通關成功！連勝 +1（${streak}）｜1 秒後下一題…`);
+    el.meta.textContent = "通關！";
+    el.meta2.textContent = `本關圖形：${current.name}`;
+
+    confetti();
+    sfxWin();
+
+    clearAuto();
+    autoTimer = setTimeout(()=> newQuestion(), 1000);
+  }else{
+    streak = 0;
+    el.streak.textContent = String(streak);
+    setStatus("bad", `未通關：${wrong.join("、")} 類未配對正確，再試一次！`);
+    shake();
+    sfxWrong();
+  }
+}
+
+/* ========= 事件 ========= */
+el.submit.addEventListener("click", submit);
+el.reset.addEventListener("click", () => { resetPick(); });
+el.next.addEventListener("click", () => {
+  stopTimer();
+  setStatus("", "已跳過，下一題～");
+  streak = 0;
+  el.streak.textContent = String(streak);
+  newQuestion();
+});
+el.btnSound.addEventListener("click", ()=>{
+  soundOn = !soundOn;
+  el.btnSound.textContent = soundOn ? "🔊 音效：開" : "🔇 音效：關";
+  if(soundOn) beep(740, 80, "sine", .05);
+});
+
+/* ========= 開始 ========= */
+newQuestion();
+</script>
+</body>
+</html>
 
